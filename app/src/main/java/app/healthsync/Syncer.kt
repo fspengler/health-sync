@@ -1,6 +1,8 @@
 package app.healthsync
 
 import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -22,7 +24,7 @@ object Syncer {
 
         val workouts = HealthData.readWorkouts(client, granted, from, now)
         val days = HealthData.readDays(client, granted, fromDay)
-        val result = Supabase.sync(prefs, workouts, days)
+        val result = withContext(Dispatchers.IO) { Supabase.sync(prefs, workouts, days) }
 
         prefs.lastSyncMillis = System.currentTimeMillis()
         val status = "Synced ${result.optInt("workouts")} workouts and ${result.optInt("days")} days at " +
