@@ -33,7 +33,7 @@ class MainActivity : ComponentActivity() {
 
         val url = EditText(this).apply {
             hint = "Supabase project URL (https://xxxx.supabase.co)"
-            inputType = InputType.TYPE_TEXT_VARIATION_URI
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             setText(prefs.supabaseUrl)
         }
         val key = EditText(this).apply {
@@ -69,7 +69,7 @@ class MainActivity : ComponentActivity() {
             })
             addView(url); addView(key); addView(save); addView(grant); addView(sync); addView(status)
         }
-        setContentView(ScrollView(this).apply { addView(col) })
+        setInsetContentView(ScrollView(this).apply { addView(col) })
     }
 
     override fun onResume() {
