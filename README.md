@@ -1,14 +1,14 @@
 # Health Sync (Samsung Health → Health Connect → Supabase)
 
-A tiny Android app. It reads workouts (with heart rate, calories, distance, steps)
-and daily totals from Health Connect, which Samsung Health writes to, and sends
+A tiny Android app. It reads workouts, daily totals and every other
+record type (weight, body fat, sleep, heart rate, ...) from Health Connect, which Samsung Health writes to, and sends
 them to your own Supabase project every ~2 hours and whenever you open the app.
 
 ## 1. Database
-Run `supabase/001_workouts.sql` once in the Supabase project (Claude can do this).
-It makes a private `health` schema (`workouts`, `daily_activity`) that the public
-API can't read, plus one function, `sync_health`, that the app calls with its
-own random token. The first phone that syncs registers its token; others are refused.
+Run `supabase/001_workouts.sql`, then `supabase/002_all_records.sql`, once in the Supabase project (Claude can do this).
+It makes a private `health` schema (`workouts`, `daily_activity`, `records`,
+`daily_series`) that the public API can't read, plus two functions, `sync_health` and
+`sync_health_records`, that the app calls with its own random token. The first phone that syncs registers its token; others are refused.
 To pair a new phone: `delete from health.sync_device;` then sync from the new phone.
 
 ## 2. Build the APK (pick one)
@@ -21,7 +21,7 @@ To pair a new phone: `delete from health.sync_device;` then sync from the new ph
 
 ## 3. On the phone
 1. Samsung Health > Settings > Health Connect: allow Samsung Health to write
-   Exercise, Heart rate, Steps, Active/Total calories and Distance.
+   everything you want synced.
 2. Copy the APK to the phone and open it (allow "Install unknown apps" for your
    file manager when asked).
 3. Open Health Sync. Paste the Supabase project URL and the publishable key
@@ -36,6 +36,9 @@ To pair a new phone: `delete from health.sync_device;` then sync from the new ph
    Battery > Unrestricted.
 
 ## Notes
+- `health.records` has one row per reading; `health.daily_series` packs dense data
+  (heart rate, steps, ...) into one row per day. Units are in the key or `unit` column.
+- Workout GPS routes and medical records (FHIR) aren't synced.
 - Samsung Health may not write calories or distance for every workout; those
   fields stay empty when it doesn't.
 - Deleted workouts aren't removed from Supabase.

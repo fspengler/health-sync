@@ -21,6 +21,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var prefs: Prefs
     private lateinit var status: TextView
     private var historyJob: Job? = null
+    private var syncJob: Job? = null
 
     private val requestPermissions =
         registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
@@ -116,13 +117,18 @@ class MainActivity : ComponentActivity() {
             status.text = "This phone's Health Connect can't share data older than 30 days. Update it and try again."
             return
         }
+        syncJob?.cancel()
         historyJob = lifecycleScope.launch {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             try {
                 val granted = client.permissionController.getGrantedPermissions()
+                val wanted = HealthData.permissionsToRequest(client)
+                if (askIfMissing && !granted.containsAll(wanted)) {
+                    requestHistory.launch(wanted)
+                    return@launch
+                }
                 if (HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY !in granted) {
-                    if (askIfMissing) requestHistory.launch(HealthData.permissionsToRequest(client))
-                    else status.text = "Access to past data is off. In Health Connect, open App permissions > " +
+                    status.text = "Access to past data is off. In Health Connect, open App permissions > " +
                         "Health Sync > Additional access and turn on Access past data, then tap 4 again."
                     return@launch
                 }
@@ -140,11 +146,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun syncNow() {
-        if (historyJob?.isActive == true) return
+        if (historyJob?.isActive == true || syncJob?.isActive == true) return
         status.text = "Syncing…"
-        lifecycleScope.launch {
+        syncJob = lifecycleScope.launch {
             status.text = try {
                 Syncer.run(this@MainActivity)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 "Sync failed: ${e.message}".also { prefs.lastStatus = it }
             }

@@ -6,15 +6,17 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** Calls the one database function the app is allowed to use: public.sync_health. */
+/** Calls the two database functions the app is allowed to use. */
 object Supabase {
-    fun sync(prefs: Prefs, workouts: JSONArray, days: JSONArray): JSONObject {
-        val body = JSONObject()
-            .put("p_token", prefs.syncToken)
-            .put("p_workouts", workouts)
-            .put("p_days", days)
-            .toString()
-        val conn = URL("${prefs.supabaseUrl}/rest/v1/rpc/sync_health").openConnection() as HttpURLConnection
+    fun sync(prefs: Prefs, workouts: JSONArray, days: JSONArray): JSONObject =
+        call(prefs, "sync_health", JSONObject().put("p_workouts", workouts).put("p_days", days))
+
+    fun syncRecords(prefs: Prefs, records: JSONArray, series: JSONArray): JSONObject =
+        call(prefs, "sync_health_records", JSONObject().put("p_records", records).put("p_series", series))
+
+    private fun call(prefs: Prefs, function: String, params: JSONObject): JSONObject {
+        val body = params.put("p_token", prefs.syncToken).toString()
+        val conn = URL("${prefs.supabaseUrl}/rest/v1/rpc/$function").openConnection() as HttpURLConnection
         try {
             conn.requestMethod = "POST"
             conn.connectTimeout = 15000

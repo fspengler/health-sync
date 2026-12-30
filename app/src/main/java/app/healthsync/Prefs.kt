@@ -27,6 +27,16 @@ class Prefs(context: Context) {
         get() = sp.getLong("history_end_day", -1L)
         set(v) = sp.edit().putLong("history_end_day", v).apply()
 
+    /** The same progress marker for one record type; [clearHistoryProgress] resets them all. */
+    fun historyEndDay(type: String): Long = sp.getLong("history_end_day_$type", -1L)
+    fun setHistoryEndDay(type: String, day: Long) = sp.edit().putLong("history_end_day_$type", day).apply()
+
+    fun clearHistoryProgress() {
+        val editor = sp.edit()
+        sp.all.keys.filter { it.startsWith("history_end_day") }.forEach { editor.remove(it) }
+        editor.apply()
+    }
+
     /** Random per-install secret. The database stores only its SHA-256 hash. */
     val syncToken: String
         get() {

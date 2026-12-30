@@ -50,7 +50,7 @@ object HealthData {
         if (f.getFeatureStatus(HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_HISTORY) ==
             HealthConnectFeatures.FEATURE_STATUS_AVAILABLE
         ) extra += HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY
-        return DATA_PERMISSIONS + extra
+        return DATA_PERMISSIONS + RecordTypes.supported(client).map { it.permission } + extra
     }
 
     fun historySupported(client: HealthConnectClient): Boolean =
