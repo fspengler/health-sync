@@ -1,0 +1,39 @@
+# Health Sync (Samsung Health → Health Connect → Supabase)
+
+A tiny Android app. It reads workouts (with heart rate, calories, distance, steps)
+and daily totals from Health Connect, which Samsung Health writes to, and sends
+them to your own Supabase project every ~2 hours and whenever you open the app.
+
+## 1. Database
+Run `supabase/001_workouts.sql` once in the Supabase project (Claude can do this).
+It makes a private `health` schema (`workouts`, `daily_activity`) that the public
+API can't read, plus one function, `sync_health`, that the app calls with its
+own random token. The first phone that syncs registers its token; others are refused.
+To pair a new phone: `delete from health.sync_device;` then sync from the new phone.
+
+## 2. Build the APK (pick one)
+- **Android Studio:** File > Open this folder, wait for Gradle sync, then
+  Build > Build App Bundle(s) / APK(s) > Build APK(s). The file is at
+  `app/build/outputs/apk/debug/app-debug.apk`. Or plug in the phone with USB
+  debugging on and press Run.
+- **GitHub:** push this folder to a private repo. The "Build APK" action builds it;
+  download `health-sync-apk` from the run's Artifacts.
+
+## 3. On the phone
+1. Samsung Health > Settings > Health Connect: allow Samsung Health to write
+   Exercise, Heart rate, Steps, Active/Total calories and Distance.
+2. Copy the APK to the phone and open it (allow "Install unknown apps" for your
+   file manager when asked).
+3. Open Health Sync. Paste the Supabase project URL and the publishable key
+   (Supabase > Project Settings > API Keys). Tap **Save settings**.
+4. Tap **Allow Health Connect access** and choose Allow all, including reading
+   in the background and past data.
+5. Tap **Sync now**. The first sync sends the last 30 days.
+6. Optional, for reliable background sync: Settings > Apps > Health Sync >
+   Battery > Unrestricted.
+
+## Notes
+- Samsung Health may not write calories or distance for every workout; those
+  fields stay empty when it doesn't.
+- Deleted workouts aren't removed from Supabase.
+- No keys are stored in this code; the app keeps them in its private storage.

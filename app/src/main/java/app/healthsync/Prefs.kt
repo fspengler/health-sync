@@ -1,0 +1,37 @@
+package app.healthsync
+
+import android.content.Context
+import java.security.SecureRandom
+
+class Prefs(context: Context) {
+    private val sp = context.getSharedPreferences("healthsync", Context.MODE_PRIVATE)
+
+    var supabaseUrl: String
+        get() = sp.getString("url", "") ?: ""
+        set(v) = sp.edit().putString("url", v.trim().trimEnd('/')).apply()
+
+    var supabaseKey: String
+        get() = sp.getString("key", "") ?: ""
+        set(v) = sp.edit().putString("key", v.trim()).apply()
+
+    var lastSyncMillis: Long
+        get() = sp.getLong("last_sync", 0L)
+        set(v) = sp.edit().putLong("last_sync", v).apply()
+
+    var lastStatus: String
+        get() = sp.getString("last_status", "Not synced yet") ?: ""
+        set(v) = sp.edit().putString("last_status", v).apply()
+
+    /** Random per-install secret. The database stores only its SHA-256 hash. */
+    val syncToken: String
+        get() {
+            sp.getString("token", null)?.let { return it }
+            val bytes = ByteArray(32).also { SecureRandom().nextBytes(it) }
+            val token = bytes.joinToString("") { "%02x".format(it) }
+            sp.edit().putString("token", token).apply()
+            return token
+        }
+
+    val isConfigured: Boolean
+        get() = supabaseUrl.startsWith("https://") && supabaseKey.isNotBlank()
+}
