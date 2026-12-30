@@ -2,6 +2,7 @@ package app.healthsync
 
 import android.os.Bundle
 import android.text.InputType
+import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -10,12 +11,16 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
+import androidx.health.connect.client.permission.HealthPermission
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private lateinit var prefs: Prefs
     private lateinit var status: TextView
+    private var historyJob: Job? = null
 
     private val requestPermissions =
         registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
@@ -26,6 +31,9 @@ class MainActivity : ComponentActivity() {
                 status.text = "Workout access wasn't granted. Tap the button again to retry."
             }
         }
+
+    private val requestHistory =
+        registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { importHistory(askIfMissing = false) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,6 +67,10 @@ class MainActivity : ComponentActivity() {
             text = "3. Sync now"
             setOnClickListener { syncNow() }
         }
+        val history = Button(this).apply {
+            text = "4. Import full history"
+            setOnClickListener { importHistory(askIfMissing = true) }
+        }
 
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -67,7 +79,7 @@ class MainActivity : ComponentActivity() {
                 textSize = 20f
                 text = "Health Sync"
             })
-            addView(url); addView(key); addView(save); addView(grant); addView(sync); addView(status)
+            addView(url); addView(key); addView(save); addView(grant); addView(sync); addView(history); addView(status)
         }
         setInsetContentView(ScrollView(this).apply { addView(col) })
     }
@@ -95,7 +107,40 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun importHistory(askIfMissing: Boolean) {
+        if (historyJob?.isActive == true) return
+        if (!prefs.isConfigured) { status.text = "Add your Supabase URL and key first"; return }
+        if (HealthData.sdkStatus(this) != HealthConnectClient.SDK_AVAILABLE) { askForAccess(); return }
+        val client = HealthData.client(this)
+        if (!HealthData.historySupported(client)) {
+            status.text = "This phone's Health Connect can't share data older than 30 days. Update it and try again."
+            return
+        }
+        historyJob = lifecycleScope.launch {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            try {
+                val granted = client.permissionController.getGrantedPermissions()
+                if (HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY !in granted) {
+                    if (askIfMissing) requestHistory.launch(HealthData.permissionsToRequest(client))
+                    else status.text = "Access to past data is off. In Health Connect, open App permissions > " +
+                        "Health Sync > Additional access and turn on Access past data, then tap 4 again."
+                    return@launch
+                }
+                status.text = "Looking for your oldest data…"
+                status.text = Syncer.importHistory(this@MainActivity) { status.text = it }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                status.text = "Import stopped: ${e.message}\nTap 4 again to carry on where it stopped."
+                    .also { prefs.lastStatus = it }
+            } finally {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
+    }
+
     private fun syncNow() {
+        if (historyJob?.isActive == true) return
         status.text = "Syncing…"
         lifecycleScope.launch {
             status.text = try {

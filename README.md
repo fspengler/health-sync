@@ -29,7 +29,10 @@ To pair a new phone: `delete from health.sync_device;` then sync from the new ph
 4. Tap **Allow Health Connect access** and choose Allow all, including reading
    in the background and past data.
 5. Tap **Sync now**. The first sync sends the last 30 days.
-6. Optional, for reliable background sync: Settings > Apps > Health Sync >
+6. Tap **Import full history** once to send everything older than 30 days. Allow
+   "Access past data" if asked, and keep the app open until it says it's finished.
+   If it stops, tap it again and it carries on.
+7. Optional, for reliable background sync: Settings > Apps > Health Sync >
    Battery > Unrestricted.
 
 ## Notes

@@ -22,6 +22,11 @@ class Prefs(context: Context) {
         get() = sp.getString("last_status", "Not synced yet") ?: ""
         set(v) = sp.edit().putString("last_status", v).apply()
 
+    /** Full-history import progress: the epoch day still to be imported up to, or -1 when none is under way. */
+    var historyEndDay: Long
+        get() = sp.getLong("history_end_day", -1L)
+        set(v) = sp.edit().putLong("history_end_day", v).apply()
+
     /** Random per-install secret. The database stores only its SHA-256 hash. */
     val syncToken: String
         get() {

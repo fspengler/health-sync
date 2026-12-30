@@ -8,6 +8,7 @@ import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.aggregate.AggregateMetric
@@ -21,6 +22,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.Period
 import java.time.ZoneId
+import kotlin.reflect.KClass
 
 object HealthData {
     private const val PROVIDER = "com.google.android.apps.healthdata"
@@ -50,6 +52,31 @@ object HealthData {
         ) extra += HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY
         return DATA_PERMISSIONS + extra
     }
+
+    fun historySupported(client: HealthConnectClient): Boolean =
+        HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY in permissionsToRequest(client)
+
+    /** Local day of the oldest workout or daily-total record the app may read, or null if there is none. */
+    suspend fun earliestDay(client: HealthConnectClient, granted: Set<String>): LocalDate? {
+        val oldest = listOfNotNull(
+            if (READ_EXERCISE in granted) firstRecord(client, ExerciseSessionRecord::class)?.startTime else null,
+            if (READ_STEPS in granted) firstRecord(client, StepsRecord::class)?.startTime else null,
+            if (READ_ACTIVE in granted) firstRecord(client, ActiveCaloriesBurnedRecord::class)?.startTime else null,
+            if (READ_TOTAL in granted) firstRecord(client, TotalCaloriesBurnedRecord::class)?.startTime else null,
+            if (READ_DISTANCE in granted) firstRecord(client, DistanceRecord::class)?.startTime else null,
+        ).minOrNull()
+        return oldest?.atZone(ZoneId.systemDefault())?.toLocalDate()
+    }
+
+    private suspend fun <T : Record> firstRecord(client: HealthConnectClient, type: KClass<T>): T? =
+        client.readRecords(
+            ReadRecordsRequest(
+                recordType = type,
+                timeRangeFilter = TimeRangeFilter.between(Instant.EPOCH, Instant.now()),
+                ascendingOrder = true,
+                pageSize = 1
+            )
+        ).records.firstOrNull()
 
     private fun metricsFor(granted: Set<String>): Set<AggregateMetric<*>> = buildSet {
         if (READ_HR in granted) { add(HeartRateRecord.BPM_AVG); add(HeartRateRecord.BPM_MIN); add(HeartRateRecord.BPM_MAX) }
@@ -102,18 +129,17 @@ object HealthData {
         return out
     }
 
-    /** Daily totals (steps, calories, distance) for each local day from [fromDay] to today. */
-    suspend fun readDays(client: HealthConnectClient, granted: Set<String>, fromDay: LocalDate): JSONArray {
+    /** Daily totals (steps, calories, distance) for each local day from [fromDay] up to, not including, [endDay]. Days without data are left out. */
+    suspend fun readDays(client: HealthConnectClient, granted: Set<String>, fromDay: LocalDate, endDay: LocalDate): JSONArray {
         val out = JSONArray()
         val metrics = metricsFor(granted) - setOf(HeartRateRecord.BPM_AVG, HeartRateRecord.BPM_MIN, HeartRateRecord.BPM_MAX)
         if (metrics.isEmpty()) return out
-        val zone = ZoneId.systemDefault()
         val groups = client.aggregateGroupByPeriod(
             AggregateGroupByPeriodRequest(
                 metrics = metrics,
                 timeRangeFilter = TimeRangeFilter.between(
                     fromDay.atStartOfDay(),
-                    LocalDate.now(zone).plusDays(1).atStartOfDay()
+                    endDay.atStartOfDay()
                 ),
                 timeRangeSlicer = Period.ofDays(1)
             )
@@ -125,7 +151,7 @@ object HealthData {
             r[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.let { o.put("active_kcal", it.inKilocalories) }
             r[TotalCaloriesBurnedRecord.ENERGY_TOTAL]?.let { o.put("total_kcal", it.inKilocalories) }
             r[DistanceRecord.DISTANCE_TOTAL]?.let { o.put("distance_m", it.inMeters) }
-            out.put(o)
+            if (o.length() > 1) out.put(o)
         }
         return out
     }
