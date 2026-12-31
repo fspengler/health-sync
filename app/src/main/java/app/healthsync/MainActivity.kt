@@ -114,7 +114,7 @@ class MainActivity : ComponentActivity() {
         content.addView(header())
         if (!prefs.isConfigured) {
             content.addView(card("Set up", listOf(
-                text("Add your Supabase URL and key, then allow Health Connect access.", 14f, cText),
+                text("Paste your Supabase publishable key in Settings, then allow Health Connect access.", 14f, cText),
                 pillButton("Open settings") { startActivity(Intent(this, SettingsActivity::class.java)) }
             )))
             return

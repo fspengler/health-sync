@@ -63,7 +63,7 @@ class SettingsActivity : ComponentActivity() {
             setOnClickListener {
                 prefs.supabaseUrl = url.text.toString()
                 prefs.supabaseKey = key.text.toString()
-                status.text = if (prefs.isConfigured) "Saved" else "The URL must start with https:// and the key can't be empty"
+                status.text = if (prefs.isConfigured) "Saved" else "Paste your Supabase publishable key first"
             }
         }
         val grant = Button(this).apply {

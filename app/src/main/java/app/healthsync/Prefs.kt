@@ -4,10 +4,15 @@ import android.content.Context
 import java.security.SecureRandom
 
 class Prefs(context: Context) {
+    companion object {
+        /** Fred's Supabase project. Only the publishable key is entered on the phone. */
+        const val DEFAULT_URL = "https://cjedcwbjlyfgmiyudlpu.supabase.co"
+    }
+
     private val sp = context.getSharedPreferences("healthsync", Context.MODE_PRIVATE)
 
     var supabaseUrl: String
-        get() = sp.getString("url", "") ?: ""
+        get() = sp.getString("url", null)?.takeIf { it.isNotBlank() } ?: DEFAULT_URL
         set(v) = sp.edit().putString("url", v.trim().trimEnd('/')).apply()
 
     var supabaseKey: String

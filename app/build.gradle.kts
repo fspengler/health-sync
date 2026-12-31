@@ -13,8 +13,8 @@ android {
         applicationId = "app.healthsync"
         minSdk = 28
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.2"
+        versionCode = 6
+        versionName = "1.2.1"
     }
     signingConfigs {
         // CI passes a fixed key so each new APK installs over the last one.
