@@ -13,8 +13,8 @@ import androidx.core.view.WindowInsetsCompat
  * Android 15+ always draws apps edge to edge, so the content has to be padded by hand.
  */
 fun ComponentActivity.setInsetContentView(content: View) {
-    val transparentLight = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
-    enableEdgeToEdge(transparentLight, transparentLight)
+    val auto = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
+    enableEdgeToEdge(auto, auto)
     ViewCompat.setOnApplyWindowInsetsListener(content) { v, insets ->
         val bars = insets.getInsets(
             WindowInsetsCompat.Type.systemBars() or

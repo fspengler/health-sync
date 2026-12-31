@@ -5,4 +5,5 @@
     <color name="widget_track">#2D323B</color>
     <color name="widget_divider">#262A31</color>
     <color name="widget_pending">#FBBF24</color>
+    <color name="dash_bg">#0F1115</color>
 </resources>

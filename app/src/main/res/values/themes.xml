@@ -1,4 +1,8 @@
 <resources>
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">@color/add_button</item>
+        <item name="android:windowBackground">@color/dash_bg</item>
+    </style>
     <style name="QuickAddTheme" parent="@android:style/Theme.Material.Light.Dialog.NoActionBar">
         <item name="android:colorAccent">@color/add_button</item>
         <item name="android:windowMinWidthMajor">90%</item>

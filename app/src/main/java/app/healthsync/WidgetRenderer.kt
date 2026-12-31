@@ -85,7 +85,9 @@ object WidgetRenderer {
         val over = left < 0
         v.setTextViewText(R.id.kcal_left, nf.format(if (over) -left else left))
         v.setTextViewText(R.id.kcal_label, if (over) "kcal over" else "kcal left")
-        v.setTextViewText(R.id.kcal_sub, "${nf.format(kcal)} of ${nf.format(tKcal)} kcal")
+        val allowance = target?.optInt("allowance", 0) ?: 0
+        v.setTextViewText(R.id.kcal_sub, "${nf.format(kcal)} of ${nf.format(tKcal)} kcal" +
+            if (allowance > 0) "\nincl. +${nf.format(allowance)} for exercise" else "")
         v.setImageViewBitmap(R.id.ring, ring(context, if (tKcal > 0) kcal.toFloat() / tKcal else 0f, over))
 
         v.setTextViewText(R.id.protein_val, "$p / $tP g")

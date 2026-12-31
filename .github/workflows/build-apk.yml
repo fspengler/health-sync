@@ -25,7 +25,8 @@ jobs:
             keytool -genkeypair -keystore .keys/debug.keystore -storepass android -keypass android \
               -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
-      - run: chmod +x gradlew && ./gradlew assembleDebug
+      - run: chmod +x gradlew && ./gradlew assembleDebug --console=plain 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
+        shell: bash
       - uses: actions/upload-artifact@v4
         with:
           name: health-sync-apk
@@ -37,3 +38,12 @@ jobs:
           FP=$(keytool -list -v -keystore .keys/debug.keystore -storepass android -alias androiddebugkey | grep -m1 'SHA256:' | awk '{print $2}' | cut -c1-29)
           gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state=success -f context=signing-key \
             -f description="cached=${{ steps.key.outputs.cache-hit }} key=$FP"
+      - name: Report compile errors as commit statuses
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          grep -E '^e: |error:|What went wrong' -A1 build.log | grep -v '^--$' | head -6 | nl -nln | while read -r n line; do
+            gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state=failure -f context="build-error-$n" \
+              -f description="$(echo "$line" | sed 's#.*/app/src/main/java/##' | cut -c1-138)"
+          done

@@ -16,7 +16,12 @@ object Supabase {
 
     /** Today's target, totals, logged foods and pending queue entries for [day] (the phone's local date). */
     fun today(prefs: Prefs, day: String): JSONObject =
-        call(prefs, "health_today", JSONObject().put("p_day", day))
+        call(prefs, "health_today", JSONObject().put("p_day", day).put("p_tz", java.time.ZoneId.systemDefault().id))
+
+    /** Per-day food, targets, exercise and steps for the last [days] days, plus weight and body fat. */
+    fun dashboard(prefs: Prefs, today: String, days: Int): JSONObject =
+        call(prefs, "health_dashboard", JSONObject().put("p_today", today).put("p_days", days)
+            .put("p_tz", java.time.ZoneId.systemDefault().id))
 
     /** Saves free text for Claude to turn into food log entries later. */
     fun queueFood(prefs: Prefs, day: String, text: String, enteredAt: String, meal: String?): JSONObject =

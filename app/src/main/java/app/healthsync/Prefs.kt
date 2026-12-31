@@ -50,6 +50,14 @@ class Prefs(context: Context) {
         get() = sp.getString("widget_error", "") ?: ""
         set(v) = sp.edit().putString("widget_error", v).apply()
 
+    var dashboardCache: String
+        get() = sp.getString("dash_cache", "") ?: ""
+        set(v) = sp.edit().putString("dash_cache", v).apply()
+
+    var dashboardDays: Int
+        get() = sp.getInt("dash_days", 14)
+        set(v) = sp.edit().putInt("dash_days", v).apply()
+
     /** Random per-install secret. The database stores only its SHA-256 hash. */
     val syncToken: String
         get() {

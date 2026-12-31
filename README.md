@@ -57,3 +57,16 @@ To pair a new phone: `delete from health.sync_device;` then sync from the new ph
   `health_cancel_queued`, which check the device token (`supabase/003_food_widget.sql`).
 - **5. Keep syncing in the background** asks Android to stop limiting the app's
   battery use, which Samsung phones often do. Background sync now runs hourly.
+
+## Dashboard and exercise allowance (v1.2)
+- Opening the app shows a dashboard: calories left (with today's exercise
+  allowance), macros, today's food and workouts, and 7, 14 or 30-day charts of
+  calories eaten against target, workout calories, steps, weight and body fat.
+  It syncs Health Connect each time it opens. Setup and sync buttons are under
+  **Settings**.
+- Exercise allowance (`supabase/004_exercise_allowance_dashboard.sql`): on days
+  without a manual row in `health.targets`, the target is the default plus half
+  the calories that day's workouts burned (total burn minus resting burn),
+  rounded to 10 kcal and capped at 400 kcal, split about 3/4 carbs and 1/4 fat.
+- CI signs every build with one cached key (`healthsync-debug-key-v1`) so new
+  APKs install over old ones, and posts the key fingerprint as a commit status.
