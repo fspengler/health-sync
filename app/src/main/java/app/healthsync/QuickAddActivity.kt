@@ -1,5 +1,7 @@
 package app.healthsync
 
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
@@ -8,8 +10,6 @@ import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.RadioButton
-import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -40,16 +40,39 @@ class QuickAddActivity : ComponentActivity() {
             maxLines = 5
             imeOptions = EditorInfo.IME_ACTION_DONE
         }
-        val mealGroup = RadioGroup(this).apply { orientation = RadioGroup.HORIZONTAL }
-        val ids = meals.map { meal ->
-            RadioButton(this).apply {
-                id = android.view.View.generateViewId()
+        // Four pill-shaped toggles in one row; the one for the time of day starts selected.
+        var selectedMeal = mealForNow()
+        val accent = getColor(R.color.add_button)
+        val pills = mutableMapOf<String, TextView>()
+        fun paint() {
+            pills.forEach { (meal, pill) ->
+                val on = meal == selectedMeal
+                pill.background = GradientDrawable().apply {
+                    cornerRadius = 100f * dp
+                    if (on) setColor(accent) else { setColor(Color.TRANSPARENT); setStroke(px(1), 0x553C4250) }
+                }
+                pill.setTextColor(if (on) Color.WHITE else input.currentTextColor)
+            }
+        }
+        val mealRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, px(10), 0, 0)
+        }
+        meals.forEachIndexed { i, meal ->
+            val pill = TextView(this).apply {
                 text = meal.replaceFirstChar { it.uppercase() }
                 textSize = 13f
-                mealGroup.addView(this)
-            }.id
+                gravity = Gravity.CENTER
+                maxLines = 1
+                setPadding(px(4), px(7), px(4), px(7))
+                setOnClickListener { selectedMeal = meal; paint() }
+            }
+            pills[meal] = pill
+            mealRow.addView(pill, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                if (i > 0) marginStart = px(6)
+            })
         }
-        mealGroup.check(ids[meals.indexOf(mealForNow())])
+        paint()
 
         val status = TextView(this).apply { textSize = 13f; setPadding(0, px(6), 0, 0) }
         val cancel = Button(this, null, android.R.attr.borderlessButtonStyle).apply {
@@ -62,7 +85,7 @@ class QuickAddActivity : ComponentActivity() {
             val text = input.text.toString().trim()
             if (text.isEmpty()) { status.text = "Type what you ate first."; return@setOnClickListener }
             if (!prefs.isConfigured) { status.text = "Open Health Sync and save your Supabase settings first."; return@setOnClickListener }
-            val meal = meals[ids.indexOf(mealGroup.checkedRadioButtonId).coerceAtLeast(0)]
+            val meal = selectedMeal
             add.isEnabled = false
             status.text = "Saving…"
             lifecycleScope.launch {
@@ -104,7 +127,7 @@ class QuickAddActivity : ComponentActivity() {
                 setPadding(0, px(4), 0, px(10))
             })
             addView(input)
-            addView(mealGroup)
+            addView(mealRow)
             addView(status)
             addView(buttons)
         }
