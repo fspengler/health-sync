@@ -1,0 +1,14 @@
+<resources>
+    <color name="widget_bg">#FFFFFF</color>
+    <color name="widget_text">#111827</color>
+    <color name="widget_subtext">#6B7280</color>
+    <color name="widget_track">#E8EBF0</color>
+    <color name="widget_divider">#EEF0F3</color>
+    <color name="widget_pending">#D97706</color>
+    <color name="ring_kcal">#14B8A6</color>
+    <color name="ring_over">#EF4444</color>
+    <color name="macro_protein">#22C55E</color>
+    <color name="macro_carbs">#3B82F6</color>
+    <color name="macro_fat">#F97316</color>
+    <color name="add_button">#14B8A6</color>
+</resources>

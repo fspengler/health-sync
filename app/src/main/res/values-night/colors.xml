@@ -1,0 +1,8 @@
+<resources>
+    <color name="widget_bg">#1B1E24</color>
+    <color name="widget_text">#F3F4F6</color>
+    <color name="widget_subtext">#9CA3AF</color>
+    <color name="widget_track">#2D323B</color>
+    <color name="widget_divider">#262A31</color>
+    <color name="widget_pending">#FBBF24</color>
+</resources>

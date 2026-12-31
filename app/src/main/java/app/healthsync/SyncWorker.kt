@@ -14,6 +14,7 @@ import java.util.concurrent.TimeUnit
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result = try {
         Syncer.run(applicationContext)
+        runCatching { WidgetRenderer.refresh(applicationContext) }
         Result.success()
     } catch (e: IOException) {
         Prefs(applicationContext).lastStatus = "Background sync failed: ${e.message}"
@@ -26,11 +27,11 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 
     companion object {
         fun schedule(context: Context) {
-            val req = PeriodicWorkRequestBuilder<SyncWorker>(2, TimeUnit.HOURS)
+            val req = PeriodicWorkRequestBuilder<SyncWorker>(1, TimeUnit.HOURS)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()
             WorkManager.getInstance(context)
-                .enqueueUniquePeriodicWork("health-sync", ExistingPeriodicWorkPolicy.KEEP, req)
+                .enqueueUniquePeriodicWork("health-sync", ExistingPeriodicWorkPolicy.UPDATE, req)
         }
     }
 }

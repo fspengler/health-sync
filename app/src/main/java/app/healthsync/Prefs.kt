@@ -37,6 +37,19 @@ class Prefs(context: Context) {
         editor.apply()
     }
 
+    /** Last answer from health_today, shown by the widget until the next refresh. */
+    var widgetCache: String
+        get() = sp.getString("widget_cache", "") ?: ""
+        set(v) = sp.edit().putString("widget_cache", v).apply()
+
+    var widgetUpdatedMillis: Long
+        get() = sp.getLong("widget_updated", 0L)
+        set(v) = sp.edit().putLong("widget_updated", v).apply()
+
+    var widgetError: String
+        get() = sp.getString("widget_error", "") ?: ""
+        set(v) = sp.edit().putString("widget_error", v).apply()
+
     /** Random per-install secret. The database stores only its SHA-256 hash. */
     val syncToken: String
         get() {

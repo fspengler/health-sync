@@ -1,6 +1,10 @@
 package app.healthsync
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import android.text.InputType
 import android.view.WindowManager
 import android.widget.Button
@@ -22,6 +26,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var status: TextView
     private var historyJob: Job? = null
     private var syncJob: Job? = null
+    private lateinit var battery: Button
 
     private val requestPermissions =
         registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
@@ -73,6 +78,11 @@ class MainActivity : ComponentActivity() {
             setOnClickListener { importHistory(askIfMissing = true) }
         }
 
+        battery = Button(this).apply {
+            text = "5. Keep syncing in the background"
+            setOnClickListener { askToIgnoreBatteryLimits() }
+        }
+
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 48, 48, 48)
@@ -80,19 +90,36 @@ class MainActivity : ComponentActivity() {
                 textSize = 20f
                 text = "Health Sync"
             })
-            addView(url); addView(key); addView(save); addView(grant); addView(sync); addView(history); addView(status)
+            addView(url); addView(key); addView(save); addView(grant); addView(sync); addView(history); addView(battery); addView(status)
         }
         setInsetContentView(ScrollView(this).apply { addView(col) })
     }
 
     override fun onResume() {
         super.onResume()
+        battery.text = if (batteryUnrestricted()) "5. Background sync allowed ✓" else "5. Keep syncing in the background"
+        FoodWidget.requestRefresh(this)
         // Opening the app also syncs, which covers phones without background reads.
         if (prefs.isConfigured && HealthData.sdkStatus(this) == HealthConnectClient.SDK_AVAILABLE) {
             lifecycleScope.launch {
                 val granted = HealthData.client(this@MainActivity).permissionController.getGrantedPermissions()
                 if (HealthData.READ_EXERCISE in granted) { SyncWorker.schedule(this@MainActivity); syncNow() }
             }
+        }
+    }
+
+    private fun batteryUnrestricted(): Boolean =
+        (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)
+
+    /** Samsung phones often stop background work; this asks Android to let the hourly sync run. */
+    private fun askToIgnoreBatteryLimits() {
+        val intent = if (!batteryUnrestricted()) {
+            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
+        } else {
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+        }
+        runCatching { startActivity(intent) }.onFailure {
+            status.text = "Open Settings > Apps > Health Sync > Battery and choose Unrestricted."
         }
     }
 
@@ -150,7 +177,7 @@ class MainActivity : ComponentActivity() {
         status.text = "Syncing…"
         syncJob = lifecycleScope.launch {
             status.text = try {
-                Syncer.run(this@MainActivity)
+                Syncer.run(this@MainActivity).also { FoodWidget.requestRefresh(this@MainActivity) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

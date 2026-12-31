@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Health Sync</string>
+    <string name="widget_name">Today\'s food</string>
+    <string name="widget_description">Calories and macros left today, with a quick way to log food</string>
 </resources>

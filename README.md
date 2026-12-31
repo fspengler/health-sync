@@ -43,3 +43,17 @@ To pair a new phone: `delete from health.sync_device;` then sync from the new ph
   fields stay empty when it doesn't.
 - Deleted workouts aren't removed from Supabase.
 - No keys are stored in this code; the app keeps them in its private storage.
+
+## Food widget (v1.1)
+- Long-press the home screen > Widgets > Health Sync > **Today's food**, drag it out,
+  and resize it to 4 x 3 or taller to see today's foods under the macro bars.
+- The ring shows calories left against the day's target; the bars show protein,
+  carbs and fat. Targets live in `health.targets` (a row with `day` null is the
+  default; a row for a date overrides it that day).
+- Tap **+** to type or dictate a food. It goes to `health.food_queue` as
+  `pending` and shows on the widget as Pending until Claude turns it into
+  `health.food_log` rows and marks it `processed`.
+- The phone uses only `health_today`, `health_queue_food` and
+  `health_cancel_queued`, which check the device token (`supabase/003_food_widget.sql`).
+- **5. Keep syncing in the background** asks Android to stop limiting the app's
+  battery use, which Samsung phones often do. Background sync now runs hourly.

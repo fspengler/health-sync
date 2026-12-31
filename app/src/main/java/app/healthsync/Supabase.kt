@@ -6,13 +6,23 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** Calls the two database functions the app is allowed to use. */
+/** Calls the database functions the app is allowed to use. Each one checks the device token. */
 object Supabase {
     fun sync(prefs: Prefs, workouts: JSONArray, days: JSONArray): JSONObject =
         call(prefs, "sync_health", JSONObject().put("p_workouts", workouts).put("p_days", days))
 
     fun syncRecords(prefs: Prefs, records: JSONArray, series: JSONArray): JSONObject =
         call(prefs, "sync_health_records", JSONObject().put("p_records", records).put("p_series", series))
+
+    /** Today's target, totals, logged foods and pending queue entries for [day] (the phone's local date). */
+    fun today(prefs: Prefs, day: String): JSONObject =
+        call(prefs, "health_today", JSONObject().put("p_day", day))
+
+    /** Saves free text for Claude to turn into food log entries later. */
+    fun queueFood(prefs: Prefs, day: String, text: String, enteredAt: String, meal: String?): JSONObject =
+        call(prefs, "health_queue_food", JSONObject()
+            .put("p_day", day).put("p_text", text).put("p_entered_at", enteredAt)
+            .put("p_meal", meal ?: JSONObject.NULL))
 
     private fun call(prefs: Prefs, function: String, params: JSONObject): JSONObject {
         val body = params.put("p_token", prefs.syncToken).toString()
