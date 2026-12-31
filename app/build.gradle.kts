@@ -13,8 +13,14 @@ android {
         applicationId = "app.healthsync"
         minSdk = 28
         targetSdk = 36
-        versionCode = 3
+        versionCode = 4
         versionName = "1.1.1"
+    }
+    signingConfigs {
+        // CI passes a fixed key so each new APK installs over the last one.
+        getByName("debug") {
+            System.getenv("HEALTHSYNC_DEBUG_KEYSTORE")?.let { storeFile = file(it) }
+        }
     }
     buildTypes {
         release { isMinifyEnabled = false }
